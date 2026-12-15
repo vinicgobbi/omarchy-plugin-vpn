@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Panel {
@@ -8,15 +9,15 @@ Panel {
   moduleName: "vinicgobbi.vpn"
   ipcTarget: "vinicgobbi.vpn"
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   // Bar.qml fades barForeground toward the background whenever the bar
   // itself recedes (e.g. useTransparentForeground) — appropriate for the
   // small icon sitting in the bar, but not for this panel's own content,
   // which stays on the stable `foreground` above. Matches the native
   // tailscale panel's foreground/barIconColor split.
-  readonly property color barForeground: bar ? bar.barForeground : Color.foreground
+  readonly property color barForeground: bar ? bar.barForeground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.55)
-  readonly property color accent: Color.accent
+  readonly property color accent: Commons.Color.accent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property int refreshIntervalSec: {
     var n = parseInt(String(setting("refreshIntervalSec", 10)), 10)
@@ -185,7 +186,7 @@ Panel {
             width: parent.width
             text: service.lastError
             textFormat: Text.PlainText
-            color: bar ? bar.urgent : Color.urgent
+            color: bar ? bar.urgent : Commons.Color.urgent
             wrapMode: Text.Wrap
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
@@ -267,7 +268,7 @@ Panel {
                 text: "Tailscale operator isn't " + service.tailscaleCurrentUser + " — commands will need sudo."
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
-                color: bar ? bar.urgent : Color.urgent
+                color: bar ? bar.urgent : Commons.Color.urgent
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.caption
               }
@@ -531,7 +532,7 @@ Panel {
                         iconText: "󰆴"
                         tooltipText: "Delete"
                         foreground: root.foreground
-                        hoverColor: bar ? bar.urgent : Color.urgent
+                        hoverColor: bar ? bar.urgent : Commons.Color.urgent
                         fontFamily: root.fontFamily
                         enabled: service.ovBusyUuid === "" && !(service.credDialogOpen && service.credUuid === profile.uuid)
                         onClicked: root.requestDelete(profile)
@@ -576,7 +577,7 @@ Panel {
                       text: service.credError
                       textFormat: Text.PlainText
                       wrapMode: Text.Wrap
-                      color: bar ? bar.urgent : Color.urgent
+                      color: bar ? bar.urgent : Commons.Color.urgent
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.caption
                     }
@@ -658,7 +659,7 @@ Panel {
                         iconText: "󰅖"
                         tooltipText: "Cancel"
                         foreground: root.foreground
-                        hoverColor: bar ? bar.urgent : Color.urgent
+                        hoverColor: bar ? bar.urgent : Commons.Color.urgent
                         fontFamily: root.fontFamily
                         onClicked: service.cancelCredentials()
                       }
@@ -716,7 +717,7 @@ Panel {
                         iconText: "󰅖"
                         tooltipText: "Cancel"
                         foreground: root.foreground
-                        hoverColor: bar ? bar.urgent : Color.urgent
+                        hoverColor: bar ? bar.urgent : Commons.Color.urgent
                         fontFamily: root.fontFamily
                         onClicked: root.cancelRename()
                       }
@@ -769,7 +770,7 @@ Panel {
                         iconText: "󰆴"
                         tooltipText: "Delete"
                         foreground: root.foreground
-                        hoverColor: bar ? bar.urgent : Color.urgent
+                        hoverColor: bar ? bar.urgent : Commons.Color.urgent
                         fontFamily: root.fontFamily
                         onClicked: root.confirmDelete()
                       }
