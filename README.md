@@ -5,6 +5,13 @@ and popup panel to view and toggle both **Tailscale** and any
 **NetworkManager VPN connection** (OpenVPN, WireGuard, etc.), including
 inline credential prompts when a connection needs them.
 
+> [!WARNING]
+> **Not tested on a real Omarchy install.** This plugin was updated for the
+> changes in Omarchy 4.5 and 4.6 (up to 4.6.1) by checking it against
+> Omarchy's source code, but it hasn't been run on an actual Omarchy
+> machine yet. If something doesn't work, please
+> [open an issue](https://github.com/vinicgobbi/omarchy-plugin-vpn/issues).
+
 ## What it does
 
 - One bar icon that lights up when anything is connected.
