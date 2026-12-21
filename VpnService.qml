@@ -440,7 +440,7 @@ Item {
         ovDetailsProcess.command = ["bash", "-c",
           "for u in \"$@\"; do echo \"@conn $u\"; nmcli -t -f connection.timestamp,active connection show uuid \"$u\"; done\n" +
           "echo @devices\n" +
-          "nmcli -t -f GENERAL.DEVICE,IP4.ADDRESS device show\n" +
+          "nmcli -t -f GENERAL.DEVICE,IP4.ADDRESS,IP6.ADDRESS device show\n" +
           "echo @sysfs\n" +
           "for d in /sys/class/net/*/statistics; do n=${d%/statistics}\n" +
           "  echo \"${n##*/}:$(<\"$d/rx_bytes\"):$(<\"$d/tx_bytes\")\"; done\n",

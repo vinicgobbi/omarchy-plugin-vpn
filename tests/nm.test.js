@@ -73,6 +73,59 @@ test("two tunnels with one address: neither is taken for the other", () => {
   }
 })
 
+// Link-local addresses and routes are no news, every tunnel has them.
+const V6 = [
+  "@conn " + UUID,
+  "connection.timestamp:1700000500",
+  "GENERAL.DEFAULT:no",
+  "GENERAL.DEFAULT6:no",
+  "IP6.ADDRESS[1]:fe80::aaaa/64",
+  "IP6.ADDRESS[2]:2001:db8:1::2/64",
+  "IP6.ROUTE[1]:dst = fe80::/64, nh = ::, mt = 256",
+  "IP6.ROUTE[2]:dst = 2001:db8:1::/64, nh = ::, mt = 50",
+  "IP6.ROUTE[3]:dst = 2001:db8:2::/48, nh = 2001:db8:1::1, mt = 50",
+  "IP6.DNS[1]:2001:db8:1::53",
+  "VPN.GATEWAY:[2001:db8:9::7]:1194",
+  "@devices",
+  "GENERAL.DEVICE:eth0",
+  "IP6.ADDRESS[1]:2001:db8:9::10/64",
+  "",
+  "GENERAL.DEVICE:tun0",
+  "IP6.ADDRESS[1]:2001:db8:1::2/64",
+  "IP6.ADDRESS[2]:fe80::aaaa/64",
+  "@sysfs",
+  "eth0:9:8",
+  "tun0:1536:2048"
+].join("\n")
+
+test("a VPN with IPv6 only", () => {
+  assert.deepEqual(Nm.parseActiveDetails(V6)[UUID], {
+    ip: "2001:db8:1::2/64", dns: "2001:db8:1::53", server: "[2001:db8:9::7]:1194", iface: "tun0",
+    allTraffic: false, routes: ["2001:db8:1::/64", "2001:db8:2::/48"], hasStats: true, rx: 1536, tx: 2048,
+    connectedSince: 1700000500
+  })
+  assert.equal(Nm.parseActiveDetails(V6.replace("DEFAULT6:no", "DEFAULT6:yes"))[UUID].allTraffic, true)
+  assert.equal(Nm.parseActiveDetails(V6.replace("dst = 2001:db8:2::/48", "dst = ::/0"))[UUID].allTraffic, true)
+})
+
+test("a VPN with both: the IPv4 address shows, and IPv4 decides on all traffic", () => {
+  const both = SPLIT.replace("IP4.GATEWAY:", "GENERAL.DEFAULT6:yes\nIP6.ADDRESS[1]:2001:db8:1::2/64\nIP6.DNS[1]:2001:db8:1::53\nIP6.ROUTE[1]:dst = ::/0, nh = ::, mt = 50")
+  const d = Nm.parseActiveDetails(both)[UUID]
+  assert.equal(d.ip, "10.8.0.2/24")
+  assert.equal(d.dns, "2001:db8:1::53,10.8.0.1,192.0.2.53")
+  assert.equal(d.allTraffic, false)
+  assert.ok(d.routes.includes("::/0") && d.routes.includes("192.0.2.0/24"))
+})
+
+test("two tunnels with one IPv4 address are told apart by the link-local one", () => {
+  const other = "22222222-2222-3333-4444-555555555555"
+  const conn = (uuid, ll) => ["@conn " + uuid, "IP4.ADDRESS[1]:10.8.0.2/24", "IP6.ADDRESS[1]:" + ll]
+  const device = (name, ll) => ["GENERAL.DEVICE:" + name, "IP4.ADDRESS[1]:10.8.0.2/24", "IP6.ADDRESS[1]:" + ll]
+  const d = Nm.parseActiveDetails([...conn(UUID, "fe80::a/64"), ...conn(other, "fe80::b/64"),
+    "@devices", ...device("tun0", "fe80::a/64"), ...device("tun1", "fe80::b/64"), "@sysfs", "tun0:1:2", "tun1:3:4"].join("\n"))
+  assert.deepEqual([d[UUID].iface, d[UUID].rx, d[other].iface, d[other].rx], ["tun0", 1, "tun1", 3])
+})
+
 test("active details: missing pieces degrade instead of throwing", () => {
   const d = Nm.parseActiveDetails("@conn " + UUID + "\nconnection.timestamp:1700000500\n@devices\n@sysfs\n")[UUID]
   assert.equal(d.iface, "")
