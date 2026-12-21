@@ -822,7 +822,7 @@ Panel {
                       text: "IP"
                       color: root.dim
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       width: Style.space(70)
                     }
                     Text {
@@ -830,7 +830,7 @@ Panel {
                       text: service.tailscaleIp || "—"
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       elide: Text.ElideRight
                       width: parent.width - Style.space(70) - parent.spacing
                     }
@@ -843,7 +843,7 @@ Panel {
                       text: "DNS"
                       color: root.dim
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       width: Style.space(70)
                     }
                     Text {
@@ -851,7 +851,7 @@ Panel {
                       text: service.tailscaleDns || "—"
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       elide: Text.ElideRight
                       width: parent.width - Style.space(70) - parent.spacing
                     }
@@ -864,14 +864,14 @@ Panel {
                       text: "Devices"
                       color: root.dim
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       width: Style.space(70)
                     }
                     Text {
                       text: service.tailscaleOnlinePeerCount + "/" + service.tailscalePeerCount + " online"
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       width: parent.width - Style.space(70) - parent.spacing
                     }
                   }
@@ -901,7 +901,7 @@ Panel {
                           text: modelData.name + (modelData.ip ? " · " + modelData.ip : "")
                           color: modelData.online ? root.foreground : root.dim
                           font.family: root.fontFamily
-                          font.pixelSize: Style.font.caption
+                          font.pixelSize: Style.font.bodySmall
                           elide: Text.ElideRight
                         }
                       }
@@ -942,7 +942,7 @@ Panel {
                         text: "IP"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -950,7 +950,7 @@ Panel {
                         text: ovStatusDelegate.modelData.ip || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -963,7 +963,7 @@ Panel {
                         text: "DNS"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -971,7 +971,7 @@ Panel {
                         text: ovStatusDelegate.modelData.dns || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -984,7 +984,7 @@ Panel {
                         text: "Interface"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -992,7 +992,7 @@ Panel {
                         text: ovStatusDelegate.modelData.device || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1005,7 +1005,7 @@ Panel {
                         text: "Server"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -1013,7 +1013,7 @@ Panel {
                         text: ovStatusDelegate.modelData.server || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1027,7 +1027,7 @@ Panel {
                         text: "Routing"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -1035,7 +1035,7 @@ Panel {
                         text: ovStatusDelegate.modelData.allTraffic ? "All traffic" : "Only the networks below"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1049,7 +1049,7 @@ Panel {
                         text: "Networks"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -1057,7 +1057,7 @@ Panel {
                         text: Nm.formatRoutes(ovStatusDelegate.modelData.routes)
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         wrapMode: Text.Wrap
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1071,7 +1071,7 @@ Panel {
                         text: "Traffic"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -1079,7 +1079,7 @@ Panel {
                         text: "↓ " + Nm.formatBytes(ovStatusDelegate.modelData.rx) + "  ↑ " + Nm.formatBytes(ovStatusDelegate.modelData.tx)
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1092,7 +1092,7 @@ Panel {
                         text: "Uptime"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         width: Style.space(70)
                       }
                       Text {
@@ -1100,7 +1100,7 @@ Panel {
                         text: service.formatUptime(ovStatusDelegate.modelData.connectedSince)
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
