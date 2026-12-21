@@ -51,6 +51,18 @@ test("active details: tunnel interface, server, routes, traffic, connect time", 
   assert.equal(d.connectedSince, 1700000500)
 })
 
+// Servers hand out the same private addresses.
+test("two tunnels with one address: neither is taken for the other", () => {
+  const other = "22222222-2222-3333-4444-555555555555"
+  const both = SPLIT.replace("@devices", "@conn " + other + "\nIP4.ADDRESS[1]:10.8.0.2/24\n@devices")
+    .replace("@sysfs", "\nGENERAL.DEVICE:tun1\nIP4.ADDRESS[1]:10.8.0.2/24\n@sysfs") + "tun1:5:6\n"
+  const d = Nm.parseActiveDetails(both)
+  for (const uuid of [UUID, other]) {
+    assert.equal(d[uuid].ip, "10.8.0.2/24")
+    assert.deepEqual([d[uuid].iface, d[uuid].hasStats, d[uuid].rx, d[uuid].tx], ["", false, 0, 0])
+  }
+})
+
 test("active details: missing pieces degrade instead of throwing", () => {
   const d = Nm.parseActiveDetails("@conn " + UUID + "\nconnection.timestamp:1700000500\n@devices\n@sysfs\n")[UUID]
   assert.equal(d.iface, "")
