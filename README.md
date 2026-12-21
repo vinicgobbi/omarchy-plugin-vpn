@@ -86,7 +86,11 @@ omarchy plugin add https://github.com/vinicgobbi/omarchy-plugin-vpn.git --enable
 
 ```bash
 omarchy plugin update vinicgobbi.vpn
+omarchy restart shell
 ```
+
+The restart is needed: until then the bar keeps running the old version,
+even though the update reports success.
 
 ## Uninstall
 

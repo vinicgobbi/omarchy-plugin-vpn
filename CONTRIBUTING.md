@@ -21,8 +21,12 @@ git -C ~/.config/omarchy/plugins/vinicgobbi.vpn remote add dev "$(pwd)"
 git -C ~/.config/omarchy/plugins/vinicgobbi.vpn pull dev main
 ```
 
-`BarWidget.qml` (the plugin's entry point, `VpnService.qml` included)
-hot-reloads on its own once the installed copy is updated.
+Then restart the shell to load the changed code; until you do, the bar
+keeps running the old version:
+
+```bash
+omarchy restart shell
+```
 
 Validate the manifest before publishing:
 
