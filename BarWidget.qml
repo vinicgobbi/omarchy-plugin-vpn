@@ -178,7 +178,7 @@ Panel {
             text: "VPN Manager"
             color: root.foreground
             font.family: root.fontFamily
-            font.pixelSize: Style.font.title
+            font.pixelSize: Style.font.heading
             font.bold: true
           }
 
@@ -190,7 +190,7 @@ Panel {
             color: bar ? bar.urgent : Commons.Color.urgent
             wrapMode: Text.Wrap
             font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
           }
 
           // --- Tailscale section ---
@@ -200,6 +200,7 @@ Panel {
 
             PanelSectionHeader {
               text: "TAILSCALE"
+              fontSize: Style.font.bodySmall
               foreground: root.foreground
               fontFamily: root.fontFamily
             }
@@ -227,7 +228,7 @@ Panel {
                     text: service.tailscaleInstalled ? "Tailscale" : "Tailscale (not installed)"
                     color: root.foreground
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
+                    font.pixelSize: Style.font.subtitle
                     elide: Text.ElideRight
                     width: parent.width
                   }
@@ -236,7 +237,7 @@ Panel {
                     textFormat: Text.PlainText
                     color: root.dim
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     elide: Text.ElideRight
                     width: parent.width
                   }
@@ -271,7 +272,7 @@ Panel {
                 wrapMode: Text.Wrap
                 color: bar ? bar.urgent : Commons.Color.urgent
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
               }
               Text {
                 width: parent.width
@@ -280,7 +281,7 @@ Panel {
                 textFormat: Text.PlainText
                 color: root.dim
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
               }
             }
           }
@@ -292,6 +293,7 @@ Panel {
 
             PanelSectionHeader {
               text: "OPENVPN (NETWORKMANAGER)"
+              fontSize: Style.font.bodySmall
               foreground: root.foreground
               fontFamily: root.fontFamily
             }
@@ -303,7 +305,7 @@ Panel {
               color: root.dim
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
             }
 
             // --- Import .ovpn profile: opens the desktop file picker (via
@@ -326,7 +328,7 @@ Panel {
                 textFormat: Text.PlainText
                 color: root.foreground
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
               }
 
               MouseArea {
@@ -367,7 +369,7 @@ Panel {
                   wrapMode: Text.Wrap
                   color: root.foreground
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.body
+                  font.pixelSize: Style.font.subtitle
                   font.bold: true
                 }
 
@@ -379,7 +381,7 @@ Panel {
                   wrapMode: Text.Wrap
                   color: root.dim
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
 
                 Text {
@@ -390,7 +392,7 @@ Panel {
                   wrapMode: Text.Wrap
                   color: root.dim
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
 
                 Text {
@@ -399,7 +401,7 @@ Panel {
                   wrapMode: Text.Wrap
                   color: root.dim
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
 
                 Row {
@@ -421,7 +423,7 @@ Panel {
                       text: "Skip"
                       color: root.dim
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                     }
 
                     MouseArea {
@@ -447,7 +449,7 @@ Panel {
                       text: "Apply (recommended)"
                       color: root.accent
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       font.bold: true
                     }
 
@@ -498,7 +500,7 @@ Panel {
                         text: profile.name
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.body
+                        font.pixelSize: Style.font.subtitle
                         elide: Text.ElideRight
                         width: parent.width
                       }
@@ -508,7 +510,7 @@ Panel {
                         textFormat: Text.PlainText
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         elide: Text.ElideRight
                         width: parent.width
                       }
@@ -568,6 +570,7 @@ Panel {
 
                     PanelSectionHeader {
                       text: "CREDENTIALS NEEDED"
+                      fontSize: Style.font.bodySmall
                       foreground: root.foreground
                       fontFamily: root.fontFamily
                     }
@@ -580,11 +583,12 @@ Panel {
                       wrapMode: Text.Wrap
                       color: bar ? bar.urgent : Commons.Color.urgent
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                     }
 
                     TextField {
                       id: credUserField
+                      font.pixelSize: Style.font.subtitle
                       visible: service.credNeedUsername
                       width: parent.width
                       placeholderText: "Username"
@@ -602,6 +606,7 @@ Panel {
 
                     TextField {
                       id: credPassField
+                      font.pixelSize: Style.font.subtitle
                       visible: service.credNeedPassword
                       width: parent.width
                       placeholderText: "Password"
@@ -619,6 +624,7 @@ Panel {
 
                     TextField {
                       id: credKeyField
+                      font.pixelSize: Style.font.subtitle
                       visible: service.credNeedKeyPassword
                       width: parent.width
                       placeholderText: "Private key password"
@@ -635,6 +641,8 @@ Panel {
                       width: parent.width
                       label: "Save credentials"
                       description: "Store them in NetworkManager so you won't be asked again."
+                      titleSize: Style.font.title
+                      descriptionSize: Style.font.bodySmall
                       foreground: root.foreground
                       accent: root.accent
                       fontFamily: root.fontFamily
@@ -651,7 +659,7 @@ Panel {
                         text: "Connecting…"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         anchors.verticalCenter: parent.verticalCenter
                       }
 
@@ -693,12 +701,14 @@ Panel {
 
                     PanelSectionHeader {
                       text: "RENAME PROFILE"
+                      fontSize: Style.font.bodySmall
                       foreground: root.foreground
                       fontFamily: root.fontFamily
                     }
 
                     TextField {
                       id: renameField
+                      font.pixelSize: Style.font.subtitle
                       width: parent.width
                       text: root.renameUuid === profile.uuid ? root.renameName : ""
                       foreground: root.foreground
@@ -751,7 +761,7 @@ Panel {
                       wrapMode: Text.Wrap
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                     }
 
                     Row {
@@ -792,6 +802,7 @@ Panel {
 
             PanelSectionHeader {
               text: "STATUS"
+              fontSize: Style.font.bodySmall
               foreground: root.foreground
               fontFamily: root.fontFamily
             }
@@ -811,7 +822,7 @@ Panel {
                     text: "Tailscale"
                     color: root.foreground
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
+                    font.pixelSize: Style.font.subtitle
                     font.bold: true
                   }
 
@@ -822,7 +833,7 @@ Panel {
                       text: "IP"
                       color: root.dim
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
+                      font.pixelSize: Style.font.body
                       width: Style.space(70)
                     }
                     Text {
@@ -830,7 +841,7 @@ Panel {
                       text: service.tailscaleIp || "—"
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
+                      font.pixelSize: Style.font.body
                       elide: Text.ElideRight
                       width: parent.width - Style.space(70) - parent.spacing
                     }
@@ -843,7 +854,7 @@ Panel {
                       text: "DNS"
                       color: root.dim
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
+                      font.pixelSize: Style.font.body
                       width: Style.space(70)
                     }
                     Text {
@@ -851,7 +862,7 @@ Panel {
                       text: service.tailscaleDns || "—"
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
+                      font.pixelSize: Style.font.body
                       elide: Text.ElideRight
                       width: parent.width - Style.space(70) - parent.spacing
                     }
@@ -864,14 +875,14 @@ Panel {
                       text: "Devices"
                       color: root.dim
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
+                      font.pixelSize: Style.font.body
                       width: Style.space(70)
                     }
                     Text {
                       text: service.tailscaleOnlinePeerCount + "/" + service.tailscalePeerCount + " online"
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
+                      font.pixelSize: Style.font.body
                       width: parent.width - Style.space(70) - parent.spacing
                     }
                   }
@@ -886,7 +897,7 @@ Panel {
                       model: service.tailscalePeers
                       delegate: Row {
                         required property var modelData
-                        width: parent ? parent.width : 0
+                        width: parent ? parent.width - parent.leftPadding : 0
                         spacing: Style.space(6)
 
                         Rectangle {
@@ -901,8 +912,9 @@ Panel {
                           text: modelData.name + (modelData.ip ? " · " + modelData.ip : "")
                           color: modelData.online ? root.foreground : root.dim
                           font.family: root.fontFamily
-                          font.pixelSize: Style.font.bodySmall
+                          font.pixelSize: Style.font.body
                           elide: Text.ElideRight
+                          width: parent.width - Style.space(6) - parent.spacing
                         }
                       }
                     }
@@ -929,7 +941,7 @@ Panel {
                       text: ovStatusDelegate.modelData.name
                       color: root.foreground
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.body
+                      font.pixelSize: Style.font.subtitle
                       font.bold: true
                       elide: Text.ElideRight
                       width: parent.width
@@ -942,7 +954,7 @@ Panel {
                         text: "IP"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -950,7 +962,7 @@ Panel {
                         text: ovStatusDelegate.modelData.ip || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -963,7 +975,7 @@ Panel {
                         text: "DNS"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -971,7 +983,7 @@ Panel {
                         text: ovStatusDelegate.modelData.dns || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -984,7 +996,7 @@ Panel {
                         text: "Interface"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -992,7 +1004,7 @@ Panel {
                         text: ovStatusDelegate.modelData.device || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1005,7 +1017,7 @@ Panel {
                         text: "Server"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -1013,7 +1025,7 @@ Panel {
                         text: ovStatusDelegate.modelData.server || "—"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1027,7 +1039,7 @@ Panel {
                         text: "Routing"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -1035,7 +1047,7 @@ Panel {
                         text: ovStatusDelegate.modelData.allTraffic ? "All traffic" : "Only the networks below"
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1049,7 +1061,7 @@ Panel {
                         text: "Networks"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -1057,7 +1069,7 @@ Panel {
                         text: Nm.formatRoutes(ovStatusDelegate.modelData.routes)
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         wrapMode: Text.Wrap
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1071,7 +1083,7 @@ Panel {
                         text: "Traffic"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -1079,7 +1091,7 @@ Panel {
                         text: "↓ " + Nm.formatBytes(ovStatusDelegate.modelData.rx) + "  ↑ " + Nm.formatBytes(ovStatusDelegate.modelData.tx)
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
@@ -1092,7 +1104,7 @@ Panel {
                         text: "Uptime"
                         color: root.dim
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         width: Style.space(70)
                       }
                       Text {
@@ -1100,7 +1112,7 @@ Panel {
                         text: service.formatUptime(ovStatusDelegate.modelData.connectedSince)
                         color: root.foreground
                         font.family: root.fontFamily
-                        font.pixelSize: Style.font.bodySmall
+                        font.pixelSize: Style.font.body
                         elide: Text.ElideRight
                         width: parent.width - Style.space(70) - parent.spacing
                       }
