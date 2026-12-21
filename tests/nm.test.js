@@ -12,6 +12,7 @@ const SPLIT = [
   "GENERAL.DEVICES:eth0",
   "GENERAL.DEFAULT:no",
   "IP4.ADDRESS[1]:10.8.0.2/24",
+  "IP4.ADDRESS[2]:10.8.0.3/24",
   "IP4.GATEWAY:",
   "IP4.ROUTE[1]:dst = 10.8.0.0/24, nh = 0.0.0.0, mt = 50",
   "IP4.ROUTE[2]:dst = 192.0.2.0/24, nh = 10.8.0.1, mt = 50",
@@ -26,6 +27,9 @@ const SPLIT = [
   "",
   "GENERAL.DEVICE:tun0",
   "IP4.ADDRESS[1]:10.8.0.2/24",
+  "",
+  "GENERAL.DEVICE:docker0",
+  "IP4.ADDRESS[1]:198.51.100.1/24",
   "@sysfs",
   "eth0:900:800",
   "tun0:1536:2048",
@@ -49,6 +53,12 @@ test("active details: tunnel interface, server, routes, traffic, connect time", 
   assert.equal(d.tx, 2048)
   assert.equal(d.hasStats, true)
   assert.equal(d.connectedSince, 1700000500)
+  assert.ok(!JSON.stringify(d).includes("hi"), "the server's banner is left out")
+})
+
+test("a device keeps its own addresses, wherever it is listed", () => {
+  assert.deepEqual(Nm.parseDeviceAddresses(SPLIT.split("@devices\n")[1].split("@sysfs")[0]),
+    { eth0: ["192.0.2.10/24"], tun0: ["10.8.0.2/24"], docker0: ["198.51.100.1/24"] })
 })
 
 // Servers hand out the same private addresses.
@@ -92,6 +102,8 @@ test("formatBytes", () => {
   assert.equal(Nm.formatBytes(1536), "1.5 KiB")
   assert.equal(Nm.formatBytes(50 * 1024 * 1024), "50 MiB")
   assert.equal(Nm.formatBytes(3 * 1024 * 1024 * 1024), "3.0 GiB")
+  assert.equal(Nm.formatBytes(2 * Math.pow(1024, 4)), "2.0 TiB")
+  assert.equal(Nm.formatBytes(5000 * Math.pow(1024, 4)), "5000 TiB") // no unit above
   assert.equal(Nm.formatBytes("junk"), "0 B")
 })
 
