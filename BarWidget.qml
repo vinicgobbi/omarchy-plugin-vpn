@@ -122,6 +122,7 @@ Panel {
   VpnService {
     id: service
     refreshIntervalSec: root.refreshIntervalSec
+    panelOpen: root.opened
   }
 
   BarIconButton {
