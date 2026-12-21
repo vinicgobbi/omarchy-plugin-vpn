@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/nm.js" as Nm
 
 // Polls Tailscale and NetworkManager (for OpenVPN profiles) and exposes a
 // single merged model. Also handles the OpenVPN secrets flow: when a
@@ -71,14 +72,7 @@ Item {
   // refresh), not continuously — fine for an at-a-glance uptime.
   function formatUptime(sinceEpochSec) {
     if (!sinceEpochSec) return "—"
-    var secs = Math.max(0, Math.floor(Date.now() / 1000) - sinceEpochSec)
-    var days = Math.floor(secs / 86400)
-    var hours = Math.floor((secs % 86400) / 3600)
-    var mins = Math.floor((secs % 3600) / 60)
-    if (days > 0) return days + "d " + hours + "h"
-    if (hours > 0) return hours + "h " + mins + "m"
-    if (mins > 0) return mins + "m"
-    return secs + "s"
+    return Nm.formatDuration(Date.now() / 1000 - sinceEpochSec)
   }
 
   function refresh() {
@@ -387,8 +381,7 @@ Item {
     }
   }
 
-  // NAME can contain ":"; --escape yes backslash-escapes it so the split
-  // below is safe as long as fields don't contain a literal "\:" sequence.
+  // NAME can contain ":"; --escape yes backslash-escapes it for splitTerse.
   Process {
     id: nmListProcess
     running: false
@@ -401,22 +394,34 @@ Item {
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i]
         if (line === "") continue
-        var parts = line.split(":")
+        var parts = Nm.splitTerse(line)
         if (parts.length < 5) continue
         var type = parts[2]
         if (type !== "vpn" && type !== "wireguard") continue
-        profiles.push({
-          uuid: parts[0],
-          name: parts[1].replace(/\\:/g, ":"),
-          type: type,
-          device: parts[3],
-          active: parts[4] === "activated",
-          connecting: parts[4] === "activating",
+        var active = parts[4] === "activated"
+        // Keep the last known details of a connection that stays active, so
+        // its status rows don't blink while ovDetailsProcess runs.
+        var known = active ? root.ovProfiles.find(function(p) { return p.active && p.uuid === parts[0] }) : null
+        profiles.push(Object.assign({
+          // For type "vpn" DEVICE is the parent (ethernet/wifi) device; the
+          // tunnel interface comes from ovDetailsProcess.
+          device: type === "vpn" ? "" : parts[3],
           ip: "",
           dns: "",
-          gateway: "",
+          server: "",
+          allTraffic: false,
+          routes: [],
+          hasStats: false,
+          rx: 0,
+          tx: 0,
           connectedSince: 0
-        })
+        }, known, {
+          uuid: parts[0],
+          name: parts[1],
+          type: type,
+          active: active,
+          connecting: parts[4] === "activating"
+        }))
       }
       root.ovProfiles = profiles
 
@@ -427,46 +432,33 @@ Item {
       // for that specific active connection, so it stays scoped to the VPN.
       var activeUuids = profiles.filter(function(p) { return p.active && /^[A-Za-z0-9-]+$/.test(p.uuid) }).map(function(p) { return p.uuid })
       if (activeUuids.length > 0) {
-        var script = activeUuids.map(function(u) {
-          return "printf '%s\\t%s\\t%s\\t%s\\t%s\\n' '" + u + "'" +
-            " \"$(nmcli -g IP4.ADDRESS connection show '" + u + "' 2>/dev/null | head -1)\"" +
-            " \"$(nmcli -g IP4.DNS connection show '" + u + "' 2>/dev/null | paste -sd, -)\"" +
-            " \"$(nmcli -g IP4.GATEWAY connection show '" + u + "' 2>/dev/null | head -1)\"" +
-            " \"$(nmcli -g connection.timestamp connection show '" + u + "' 2>/dev/null | head -1)\""
-        }).join("\n")
-        ovIpProcess.command = ["bash", "-c", script]
-        ovIpProcess.running = true
+        // VPN.GATEWAY can't be asked for by name (nmcli resolves "VPN" to the
+        // vpn setting), hence the whole "active" group. The uuids travel as
+        // arguments, never as script text.
+        ovDetailsProcess.command = ["bash", "-c",
+          "for u in \"$@\"; do echo \"@conn $u\"; nmcli -t -f connection.timestamp,active connection show uuid \"$u\"; done\n" +
+          "echo @devices\n" +
+          "nmcli -t -f GENERAL.DEVICE,IP4.ADDRESS device show\n" +
+          "echo @sysfs\n" +
+          "for d in /sys/class/net/*/statistics; do n=${d%/statistics}\n" +
+          "  echo \"${n##*/}:$(<\"$d/rx_bytes\"):$(<\"$d/tx_bytes\")\"; done\n",
+          "_"].concat(activeUuids)
+        ovDetailsProcess.running = true
       }
     }
   }
 
   Process {
-    id: ovIpProcess
+    id: ovDetailsProcess
     running: false
     command: []
-    stdout: StdioCollector { id: ovIpOut; waitForEnd: true }
+    stdout: StdioCollector { id: ovDetailsOut; waitForEnd: true }
     onExited: function(exitCode) {
       if (exitCode !== 0) return
-      var ipMap = {}, dnsMap = {}, gatewayMap = {}, sinceMap = {}
-      String(ovIpOut.text || "").split("\n").forEach(function(line) {
-        if (!line) return
-        var cols = line.split("\t")
-        if (cols.length < 1) return
-        ipMap[cols[0]] = (cols[1] || "").trim()
-        dnsMap[cols[0]] = (cols[2] || "").trim()
-        gatewayMap[cols[0]] = (cols[3] || "").trim()
-        sinceMap[cols[0]] = parseInt((cols[4] || "").trim(), 10) || 0
-      })
+      var details = Nm.parseActiveDetails(ovDetailsOut.text)
       root.ovProfiles = root.ovProfiles.map(function(p) {
-        if (ipMap[p.uuid] || dnsMap[p.uuid] || gatewayMap[p.uuid] || sinceMap[p.uuid]) {
-          var np = Object.assign({}, p)
-          if (ipMap[p.uuid]) np.ip = ipMap[p.uuid]
-          if (dnsMap[p.uuid]) np.dns = dnsMap[p.uuid]
-          if (gatewayMap[p.uuid]) np.gateway = gatewayMap[p.uuid]
-          if (sinceMap[p.uuid]) np.connectedSince = sinceMap[p.uuid]
-          return np
-        }
-        return p
+        var d = details[p.uuid]
+        return d && p.active ? Object.assign({}, p, d, { device: d.iface || p.device }) : p
       })
     }
   }

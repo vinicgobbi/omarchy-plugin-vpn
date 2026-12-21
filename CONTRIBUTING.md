@@ -41,6 +41,10 @@ omarchy plugin validate .
   single merged model; also detects when a connection needs credentials
   NetworkManager doesn't already have cached and figures out which fields
   are actually missing
+- `lib/nm.js` — pure parsing and formatting of `nmcli` output (no QML
+  types), imported by the QML files and by the tests
+- `tests/` — Node tests for `lib/`; run them with
+  `node --test tests/*.test.js`
 - `import-profile` — shell script the popup shells out to: picks a
   `.ovpn`/`.conf` file via `omarchy file select` and imports it into
   NetworkManager
@@ -48,9 +52,9 @@ omarchy plugin validate .
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to `main` (and on pull
-requests): it validates `manifest.json`, runs Shellcheck on any shell
-scripts, and lints every `.qml` file with `qmllint`, so a syntax error
-can't land on `main`.
+requests): it validates `manifest.json`, runs the `lib/` tests and
+Shellcheck on any shell scripts, and lints every `.qml` file with
+`qmllint`, so a syntax error can't land on `main`.
 
 ## Commits and releases
 

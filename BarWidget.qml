@@ -3,6 +3,7 @@ import QtQuick.Controls
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "lib/nm.js" as Nm
 
 Panel {
   id: root
@@ -980,7 +981,7 @@ Panel {
                       width: parent.width
                       spacing: Style.space(6)
                       Text {
-                        text: "Gateway"
+                        text: "Interface"
                         color: root.dim
                         font.family: root.fontFamily
                         font.pixelSize: Style.font.caption
@@ -988,7 +989,94 @@ Panel {
                       }
                       Text {
                         textFormat: Text.PlainText
-                        text: ovStatusDelegate.modelData.gateway || "—"
+                        text: ovStatusDelegate.modelData.device || "—"
+                        color: root.foreground
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        elide: Text.ElideRight
+                        width: parent.width - Style.space(70) - parent.spacing
+                      }
+                    }
+
+                    Row {
+                      width: parent.width
+                      spacing: Style.space(6)
+                      Text {
+                        text: "Server"
+                        color: root.dim
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        width: Style.space(70)
+                      }
+                      Text {
+                        textFormat: Text.PlainText
+                        text: ovStatusDelegate.modelData.server || "—"
+                        color: root.foreground
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        elide: Text.ElideRight
+                        width: parent.width - Style.space(70) - parent.spacing
+                      }
+                    }
+
+                    Row {
+                      width: parent.width
+                      spacing: Style.space(6)
+                      visible: ovStatusDelegate.modelData.allTraffic || ovStatusDelegate.modelData.routes.length > 0
+                      Text {
+                        text: "Routing"
+                        color: root.dim
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        width: Style.space(70)
+                      }
+                      Text {
+                        textFormat: Text.PlainText
+                        text: ovStatusDelegate.modelData.allTraffic ? "All traffic" : "Only the networks below"
+                        color: root.foreground
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        elide: Text.ElideRight
+                        width: parent.width - Style.space(70) - parent.spacing
+                      }
+                    }
+
+                    Row {
+                      width: parent.width
+                      spacing: Style.space(6)
+                      visible: !ovStatusDelegate.modelData.allTraffic && ovStatusDelegate.modelData.routes.length > 0
+                      Text {
+                        text: "Networks"
+                        color: root.dim
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        width: Style.space(70)
+                      }
+                      Text {
+                        textFormat: Text.PlainText
+                        text: Nm.formatRoutes(ovStatusDelegate.modelData.routes)
+                        color: root.foreground
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        wrapMode: Text.Wrap
+                        width: parent.width - Style.space(70) - parent.spacing
+                      }
+                    }
+
+                    Row {
+                      width: parent.width
+                      spacing: Style.space(6)
+                      visible: ovStatusDelegate.modelData.hasStats
+                      Text {
+                        text: "Traffic"
+                        color: root.dim
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        width: Style.space(70)
+                      }
+                      Text {
+                        textFormat: Text.PlainText
+                        text: "↓ " + Nm.formatBytes(ovStatusDelegate.modelData.rx) + "  ↑ " + Nm.formatBytes(ovStatusDelegate.modelData.tx)
                         color: root.foreground
                         font.family: root.fontFamily
                         font.pixelSize: Style.font.caption
@@ -1008,6 +1096,7 @@ Panel {
                         width: Style.space(70)
                       }
                       Text {
+                        textFormat: Text.PlainText
                         text: service.formatUptime(ovStatusDelegate.modelData.connectedSince)
                         color: root.foreground
                         font.family: root.fontFamily
