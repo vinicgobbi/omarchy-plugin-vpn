@@ -5,6 +5,22 @@ const fs = require("node:fs")
 const { setTimeout: sleep } = require("node:timers/promises")
 const { missing, open, list, UUID, NEEDS_SECRETS } = require("./flows.js")
 
+const OTHER = "22222222-2222-3333-4444-555555555555"
+const both = (state, other) => list(state) + list(other).replace(UUID, OTHER)
+const idle = (v) => v.ovBusyUuid === ""
+const UP = ["nmcli", "connection", "up", "uuid", UUID]
+
+// Lets a toggle fail for want of secrets and returns the state with the dialog.
+async function openDialog(s, vpnData) {
+  s.put("vpn.data", "vpn.data:" + vpnData + "\n")
+  s.fail("up", NEEDS_SECRETS)
+  await s.call("toggleOvProfile", s.state().ovProfiles[0])
+  const state = await s.wait("the dialog opens", (v) => v.credDialogOpen)
+  assert.strictEqual(state.credUuid, UUID)
+  assert.deepStrictEqual(s.actions(), [UP])
+  return state
+}
+
 test("NetworkManager flows", { skip: missing, concurrency: true }, async (t) => {
   await Promise.all([
     // The dialog holds the list, which would say "Connecting…" as long as it asks.
@@ -32,6 +48,19 @@ test("NetworkManager flows", { skip: missing, concurrency: true }, async (t) => 
       fs.rmSync(s.file("hold-vpn.data"))
       await sleep(500)
       assert.strictEqual(s.state().credDialogOpen, false)
+    }),
+
+    t.test("another profile's switch while credentials are being tried", async (t) => {
+      const s = await open(t, { list: both("", "") })
+      await openDialog(s, "connection-type = password, password-flags = 1")
+      s.succeed("up")
+      s.put("hold-up", "")
+      await s.call("submitCredentials", "alice", "pw-secret", "", true)
+      const v = await s.call("toggleOvProfile", s.state().ovProfiles[1])
+      assert.deepStrictEqual([v.ovBusyUuid, v.credBusy, v.credUuid], ["", true, UUID])
+      fs.rmSync(s.file("hold-up"))
+      await s.wait("the attempt ends", (v) => !v.credBusy)
+      assert.ok(!s.actions().some((a) => a.includes(OTHER)))
     })
   ])
 })

@@ -124,7 +124,7 @@ Item {
   }
 
   function toggleOvProfile(profile) {
-    if (ovBusyUuid !== "" || !profile) return
+    if (ovBusyUuid !== "" || credBusy || !profile) return
     if (root.credDialogOpen && root.credUuid === profile.uuid) return
     ovBusyUuid = profile.uuid
     var action = profile.active ? "down" : "up"
