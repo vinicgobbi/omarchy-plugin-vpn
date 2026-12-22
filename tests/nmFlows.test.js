@@ -1,8 +1,9 @@
 // What the panel's NetworkManager actions do, against the real VpnService.
 const test = require("node:test")
 const assert = require("node:assert")
+const fs = require("node:fs")
 const { setTimeout: sleep } = require("node:timers/promises")
-const { missing, open, list, NEEDS_SECRETS } = require("./flows.js")
+const { missing, open, list, UUID, NEEDS_SECRETS } = require("./flows.js")
 
 test("NetworkManager flows", { skip: missing, concurrency: true }, async (t) => {
   await Promise.all([
@@ -19,6 +20,18 @@ test("NetworkManager flows", { skip: missing, concurrency: true }, async (t) => 
       await s.wait("the dialog opens", (v) => v.credDialogOpen)
       await sleep(1000)
       assert.deepStrictEqual([s.state().credDialogOpen, s.state().ovProfiles[0].connecting], [true, false])
+    }),
+
+    t.test("no credentials dialog for a profile deleted meanwhile", async (t) => {
+      const s = await open(t)
+      s.fail("up", NEEDS_SECRETS)
+      s.put("hold-vpn.data", "")
+      s.put("list", list("").replace(UUID, "22222222-2222-3333-4444-555555555555"))
+      await s.call("toggleOvProfile", s.state().ovProfiles[0])
+      await s.wait("the list goes on", (v) => v.ovProfiles[0].uuid !== UUID)
+      fs.rmSync(s.file("hold-vpn.data"))
+      await sleep(500)
+      assert.strictEqual(s.state().credDialogOpen, false)
     })
   ])
 })

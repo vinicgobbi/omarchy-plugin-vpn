@@ -150,6 +150,12 @@ test("VpnService", options, async (t) => {
       const closed = run.events.findIndex((e) => e.what === "closed")
       assert.ok(!run.events.slice(0, closed).some((e) => e.what === "down"), "no list before it closes")
       await run.until("the list shows", () => run.model() === "down", 1000)
+    }),
+    // It has no row left to cancel it from, and would hold the list.
+    t.test("a credentials dialog closes when its profile is gone", async (t) => {
+      const run = service(t, 60, { opened: "gone" })
+      await run.until("the list shows", () => run.model() === "down", 10000)
+      await run.until("the dialog closes", () => run.events.some((e) => e.what === "closed"), 1000)
     })
   ])
 })

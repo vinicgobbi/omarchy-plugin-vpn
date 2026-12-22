@@ -98,6 +98,8 @@ Item {
   // Any difference in ovProfiles rebuilds the panel's rows, which would wipe
   // a password being typed into one.
   readonly property bool nmRefreshHeld: panelOpen && credDialogOpen
+  // The dialog is in its profile's row: without one nobody could close it.
+  onOvProfilesChanged: if (credDialogOpen && !credBusy && !ovProfiles.some(function(p) { return p.uuid === credUuid })) cancelCredentials()
   onNmRefreshHeldChanged: runPendingNmRefresh()
 
   // Asked for while refreshes are held or one is still reading, so that one
@@ -641,8 +643,9 @@ Item {
       }
       var uuid = root._pendingCredUuid
       var profile = root.ovProfiles.find(function(p) { return p.uuid === uuid })
+      if (!profile) return // Deleted meanwhile: there is no row to ask in.
       root.credUuid = uuid
-      root.credProfileName = profile ? profile.name : uuid
+      root.credProfileName = profile.name
       root.credExistingUsername = existingUser
       root.credNeedUsername = needUser
       root.credNeedPassword = needPass
