@@ -12,6 +12,7 @@ const SPLIT = [
   "GENERAL.DEVICES:eth0",
   "GENERAL.DEFAULT:no",
   "IP4.ADDRESS[1]:10.8.0.2/24",
+  "IP4.ADDRESS[2]:10.8.0.3/24",
   "IP4.GATEWAY:",
   "IP4.ROUTE[1]:dst = 10.8.0.0/24, nh = 0.0.0.0, mt = 50",
   "IP4.ROUTE[2]:dst = 192.0.2.0/24, nh = 10.8.0.1, mt = 50",
@@ -26,6 +27,9 @@ const SPLIT = [
   "",
   "GENERAL.DEVICE:tun0",
   "IP4.ADDRESS[1]:10.8.0.2/24",
+  "",
+  "GENERAL.DEVICE:docker0",
+  "IP4.ADDRESS[1]:198.51.100.1/24",
   "@sysfs",
   "eth0:900:800",
   "tun0:1536:2048",
@@ -49,6 +53,77 @@ test("active details: tunnel interface, server, routes, traffic, connect time", 
   assert.equal(d.tx, 2048)
   assert.equal(d.hasStats, true)
   assert.equal(d.connectedSince, 1700000500)
+  assert.ok(!JSON.stringify(d).includes("hi"), "the server's banner is left out")
+})
+
+test("a device keeps its own addresses, wherever it is listed", () => {
+  assert.deepEqual(Nm.parseDeviceAddresses(SPLIT.split("@devices\n")[1].split("@sysfs")[0]),
+    { eth0: ["192.0.2.10/24"], tun0: ["10.8.0.2/24"], docker0: ["198.51.100.1/24"] })
+})
+
+// Servers hand out the same private addresses.
+test("two tunnels with one address: neither is taken for the other", () => {
+  const other = "22222222-2222-3333-4444-555555555555"
+  const both = SPLIT.replace("@devices", "@conn " + other + "\nIP4.ADDRESS[1]:10.8.0.2/24\n@devices")
+    .replace("@sysfs", "\nGENERAL.DEVICE:tun1\nIP4.ADDRESS[1]:10.8.0.2/24\n@sysfs") + "tun1:5:6\n"
+  const d = Nm.parseActiveDetails(both)
+  for (const uuid of [UUID, other]) {
+    assert.equal(d[uuid].ip, "10.8.0.2/24")
+    assert.deepEqual([d[uuid].iface, d[uuid].hasStats, d[uuid].rx, d[uuid].tx], ["", false, 0, 0])
+  }
+})
+
+// Link-local addresses and routes are no news, every tunnel has them.
+const V6 = [
+  "@conn " + UUID,
+  "connection.timestamp:1700000500",
+  "GENERAL.DEFAULT:no",
+  "GENERAL.DEFAULT6:no",
+  "IP6.ADDRESS[1]:fe80::aaaa/64",
+  "IP6.ADDRESS[2]:2001:db8:1::2/64",
+  "IP6.ROUTE[1]:dst = fe80::/64, nh = ::, mt = 256",
+  "IP6.ROUTE[2]:dst = 2001:db8:1::/64, nh = ::, mt = 50",
+  "IP6.ROUTE[3]:dst = 2001:db8:2::/48, nh = 2001:db8:1::1, mt = 50",
+  "IP6.DNS[1]:2001:db8:1::53",
+  "VPN.GATEWAY:[2001:db8:9::7]:1194",
+  "@devices",
+  "GENERAL.DEVICE:eth0",
+  "IP6.ADDRESS[1]:2001:db8:9::10/64",
+  "",
+  "GENERAL.DEVICE:tun0",
+  "IP6.ADDRESS[1]:2001:db8:1::2/64",
+  "IP6.ADDRESS[2]:fe80::aaaa/64",
+  "@sysfs",
+  "eth0:9:8",
+  "tun0:1536:2048"
+].join("\n")
+
+test("a VPN with IPv6 only", () => {
+  assert.deepEqual(Nm.parseActiveDetails(V6)[UUID], {
+    ip: "2001:db8:1::2/64", dns: "2001:db8:1::53", server: "[2001:db8:9::7]:1194", iface: "tun0",
+    allTraffic: false, routes: ["2001:db8:1::/64", "2001:db8:2::/48"], hasStats: true, rx: 1536, tx: 2048,
+    connectedSince: 1700000500
+  })
+  assert.equal(Nm.parseActiveDetails(V6.replace("DEFAULT6:no", "DEFAULT6:yes"))[UUID].allTraffic, true)
+  assert.equal(Nm.parseActiveDetails(V6.replace("dst = 2001:db8:2::/48", "dst = ::/0"))[UUID].allTraffic, true)
+})
+
+test("a VPN with both: the IPv4 address shows, and IPv4 decides on all traffic", () => {
+  const both = SPLIT.replace("IP4.GATEWAY:", "GENERAL.DEFAULT6:yes\nIP6.ADDRESS[1]:2001:db8:1::2/64\nIP6.DNS[1]:2001:db8:1::53\nIP6.ROUTE[1]:dst = ::/0, nh = ::, mt = 50")
+  const d = Nm.parseActiveDetails(both)[UUID]
+  assert.equal(d.ip, "10.8.0.2/24")
+  assert.equal(d.dns, "2001:db8:1::53,10.8.0.1,192.0.2.53")
+  assert.equal(d.allTraffic, false)
+  assert.ok(d.routes.includes("::/0") && d.routes.includes("192.0.2.0/24"))
+})
+
+test("two tunnels with one IPv4 address are told apart by the link-local one", () => {
+  const other = "22222222-2222-3333-4444-555555555555"
+  const conn = (uuid, ll) => ["@conn " + uuid, "IP4.ADDRESS[1]:10.8.0.2/24", "IP6.ADDRESS[1]:" + ll]
+  const device = (name, ll) => ["GENERAL.DEVICE:" + name, "IP4.ADDRESS[1]:10.8.0.2/24", "IP6.ADDRESS[1]:" + ll]
+  const d = Nm.parseActiveDetails([...conn(UUID, "fe80::a/64"), ...conn(other, "fe80::b/64"),
+    "@devices", ...device("tun0", "fe80::a/64"), ...device("tun1", "fe80::b/64"), "@sysfs", "tun0:1:2", "tun1:3:4"].join("\n"))
+  assert.deepEqual([d[UUID].iface, d[UUID].rx, d[other].iface, d[other].rx], ["tun0", 1, "tun1", 3])
 })
 
 test("active details: missing pieces degrade instead of throwing", () => {
@@ -80,6 +155,8 @@ test("formatBytes", () => {
   assert.equal(Nm.formatBytes(1536), "1.5 KiB")
   assert.equal(Nm.formatBytes(50 * 1024 * 1024), "50 MiB")
   assert.equal(Nm.formatBytes(3 * 1024 * 1024 * 1024), "3.0 GiB")
+  assert.equal(Nm.formatBytes(2 * Math.pow(1024, 4)), "2.0 TiB")
+  assert.equal(Nm.formatBytes(5000 * Math.pow(1024, 4)), "5000 TiB") // no unit above
   assert.equal(Nm.formatBytes("junk"), "0 B")
 })
 

@@ -66,13 +66,15 @@ Item {
 
   readonly property bool anyConnected: tailscaleUp || ovProfiles.some(function(p) { return p.active })
 
+  // When the details of the active connections were last read, in unix time.
+  property real readAt: 0
+
   // Compact "connected since" duration (e.g. "5m", "1h 12m", "2d 4h") from a
-  // unix-epoch timestamp. Recomputed against the wall clock each call, so it
-  // only advances when something re-evaluates the binding (the periodic
-  // refresh), not continuously — fine for an at-a-glance uptime.
+  // unix-epoch timestamp. Measured up to readAt, so that a binding on it
+  // advances with every refresh, also when the profiles are the same as before.
   function formatUptime(sinceEpochSec) {
     if (!sinceEpochSec) return "—"
-    return Nm.formatDuration(Date.now() / 1000 - sinceEpochSec)
+    return Nm.formatDuration(readAt - sinceEpochSec)
   }
 
   function refresh() {
@@ -438,7 +440,7 @@ Item {
         ovDetailsProcess.command = ["bash", "-c",
           "for u in \"$@\"; do echo \"@conn $u\"; nmcli -t -f connection.timestamp,active connection show uuid \"$u\"; done\n" +
           "echo @devices\n" +
-          "nmcli -t -f GENERAL.DEVICE,IP4.ADDRESS device show\n" +
+          "nmcli -t -f GENERAL.DEVICE,IP4.ADDRESS,IP6.ADDRESS device show\n" +
           "echo @sysfs\n" +
           "for d in /sys/class/net/*/statistics; do n=${d%/statistics}\n" +
           "  echo \"${n##*/}:$(<\"$d/rx_bytes\"):$(<\"$d/tx_bytes\")\"; done\n",
@@ -456,6 +458,7 @@ Item {
     onExited: function(exitCode) {
       if (exitCode !== 0) return
       var details = Nm.parseActiveDetails(ovDetailsOut.text)
+      root.readAt = Date.now() / 1000
       root.ovProfiles = root.ovProfiles.map(function(p) {
         var d = details[p.uuid]
         return d && p.active ? Object.assign({}, p, d, { device: d.iface || p.device }) : p
