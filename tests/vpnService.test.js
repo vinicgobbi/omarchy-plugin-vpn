@@ -24,7 +24,7 @@ echo "tailscale $*" >> "$TMP_DIR/calls"
 exit 1
 `
 
-function service(t, interval, { broken, opened = "" } = {}) {
+function service(t, interval, { broken, opened = "", slowPoll } = {}) {
   const run = start(t, "vpnService.qml", ["VpnService.qml", "lib", "watch"], { INTERVAL: String(interval), OPENED: opened, LC_ALL: "" }, (tmp) => {
     fs.mkdirSync(path.join(tmp, "bin"))
     fs.writeFileSync(path.join(tmp, "bin/nmcli"), NMCLI, { mode: 0o755 })
@@ -32,6 +32,11 @@ function service(t, interval, { broken, opened = "" } = {}) {
     for (const name of ["events", "calls"]) fs.writeFileSync(path.join(tmp, name), "")
     if (broken) fs.writeFileSync(path.join(tmp, "broken"), "")
     set(tmp, "")
+    if (slowPoll) {
+      const file = path.join(tmp, "VpnService.qml"), code = fs.readFileSync(file, "utf8")
+      assert.strictEqual(code.split("Math.max(60, ").length, 2)
+      fs.writeFileSync(file, code.replace("Math.max(60, ", `Math.max(${slowPoll}, `))
+    }
   })
   run.set = (state) => set(run.tmp, state)
   run.say = (line) => fs.appendFileSync(path.join(run.tmp, "events"), line + "\n")
@@ -134,6 +139,17 @@ test("VpnService", options, async (t) => {
       await sleep(2500)
       assert.strictEqual(run.calls("connection show"), lists)
       assert.ok(run.calls("status --json") >= polls + 2, "Tailscale keeps polling")
+    }),
+    // A VPN without a device of its own, such as policy-based IPsec. The minute
+    // that it may take is shortened to 2 s here.
+    t.test("a change without a monitor line shows in the end", async (t) => {
+      const run = service(t, 1, { slowPoll: 2 })
+      await run.settled()
+      const before = run.calls("connection show")
+      run.set("activated")
+      const took = await run.until("the tunnel shows", () => run.model() === "up:tun0", 4000)
+      assert.ok(run.calls("connection show") <= before + 2, "slower than the 1 s interval, after " + took + " ms")
+      assert.strictEqual(run.alive("monitor"), 1)
     }),
     t.test("an attempt that fails without a monitor line does not stay connecting", async (t) => {
       const run = service(t, 1)

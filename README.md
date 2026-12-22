@@ -37,7 +37,8 @@ inline credential prompts when a connection needs them.
 - Detects when you're not set as the Tailscale operator and shows the
   `sudo tailscale set --operator=<user>` command to fix it.
 - VPN changes made outside the widget show up right away: it follows
-  NetworkManager's own events. Tailscale is polled, at a configurable
+  NetworkManager's own events, and looks once a minute for what they
+  leave out. Tailscale is polled, at a configurable
   interval.
 
 ## Preview
@@ -108,7 +109,7 @@ Configurable from the bar widget's settings (or directly in
 
 | Setting | Description | Default |
 |---|---|---|
-| `refreshIntervalSec` | How often (in seconds, 3–300) the widget polls Tailscale. NetworkManager is polled at the same interval only while the panel is open, a connection is being made, or its events can't be followed | `10` |
+| `refreshIntervalSec` | How often (in seconds, 3–300) the widget polls Tailscale. NetworkManager is polled at the same interval only while the panel is open, a connection is being made, or its events can't be followed, and once a minute otherwise | `10` |
 
 ## Notes
 

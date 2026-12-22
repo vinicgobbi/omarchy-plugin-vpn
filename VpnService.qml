@@ -311,10 +311,12 @@ Item {
   }
 
   // Besides standing in for the monitor, this covers what it does not report:
-  // a connection attempt that fails before its tunnel device exists.
+  // a connection attempt that fails before its tunnel device exists, and VPNs
+  // that have no device (policy-based IPsec), if only once a minute.
   PollWatcher {
-    active: !nmWatcher.healthy || root.panelOpen || root.ovProfiles.some(function(p) { return p.connecting })
-    intervalSec: root.refreshIntervalSec
+    active: true
+    intervalSec: !nmWatcher.healthy || root.panelOpen || root.ovProfiles.some(function(p) { return p.connecting })
+      ? root.refreshIntervalSec : Math.max(60, root.refreshIntervalSec)
     onChanged: root.refreshNm()
   }
 
