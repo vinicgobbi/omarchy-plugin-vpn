@@ -1,3 +1,9 @@
+## v0.1.6 (2026-12-22)
+
+### Fix
+
+- **openvpn**: show the tunnel interface, server, routes and traffic
+
 ## v0.1.5 (2026-12-15)
 
 ### Fix
