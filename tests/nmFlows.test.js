@@ -61,6 +61,20 @@ test("NetworkManager flows", { skip: missing, concurrency: true }, async (t) => 
       fs.rmSync(s.file("hold-up"))
       await s.wait("the attempt ends", (v) => !v.credBusy)
       assert.ok(!s.actions().some((a) => a.includes(OTHER)))
+    }),
+
+    t.test("another profile's switch closes the dialog", async (t) => {
+      const s = await open(t, { list: both("", "") })
+      await openDialog(s, "connection-type = password, password-flags = 1")
+      s.succeed("up")
+      s.put("list", both("", "activated"))
+      let v = await s.call("toggleOvProfile", s.state().ovProfiles[1])
+      assert.deepStrictEqual([v.credDialogOpen, v.ovBusyUuid], [false, OTHER])
+      // The dialog held the list: the switch would have sent "up" again.
+      v = await s.wait("it shows as up", (v) => v.ovProfiles[1].active && idle(v))
+      await s.call("toggleOvProfile", v.ovProfiles[1])
+      await s.wait("down ends", idle)
+      assert.deepStrictEqual(s.actions(), [["nmcli", "connection", "up", "uuid", OTHER], ["nmcli", "connection", "down", "uuid", OTHER]])
     })
   ])
 })

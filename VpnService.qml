@@ -125,7 +125,10 @@ Item {
 
   function toggleOvProfile(profile) {
     if (ovBusyUuid !== "" || credBusy || !profile) return
-    if (root.credDialogOpen && root.credUuid === profile.uuid) return
+    if (root.credDialogOpen) {
+      if (root.credUuid === profile.uuid) return
+      cancelCredentials() // It holds the list, this profile's state included.
+    }
     ovBusyUuid = profile.uuid
     var action = profile.active ? "down" : "up"
     ovToggleProcess.direction = action
