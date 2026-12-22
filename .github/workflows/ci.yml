@@ -20,6 +20,9 @@ jobs:
       - name: Validate manifest.json
         run: python3 -c "import json; json.load(open('manifest.json')); print('manifest.json is valid JSON')"
 
+      - name: Test the parsing and formatting library
+        run: node --test tests/*.test.js
+
       - name: Shellcheck
         uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # 2.0.0
         with:

@@ -31,8 +31,9 @@ inline credential prompts when a connection needs them.
   VPN connection needs a username/password/private-key password that
   NetworkManager doesn't already have cached — only asks for what's
   actually missing.
-- STATUS section with IP, DNS, gateway, and uptime for every active
-  connection.
+- STATUS section for every active connection: IP, DNS and uptime, plus,
+  for NetworkManager VPNs, the tunnel interface, the VPN server, which
+  networks go through the VPN (or all traffic), and received/sent traffic.
 - Detects when you're not set as the Tailscale operator and shows the
   `sudo tailscale set --operator=<user>` command to fix it.
 - Configurable refresh interval.
@@ -74,7 +75,8 @@ inline credential prompts when a connection needs them.
   password). Submit to connect, or cancel to back out.
 - Press `r` while the panel is focused to force a refresh.
 - The **STATUS** section (only shown when something is connected) lists IP,
-  DNS, gateway, and uptime per connection.
+  DNS, interface, server, routing, traffic, and uptime per connection.
+  Traffic counts from when the tunnel interface was created.
 
 ## Install
 
