@@ -25,7 +25,8 @@ test("CommandWatcher", { skip: missing }, async (t) => {
       const gaps = at.slice(1).map((v, i) => v - at[i])
       assert.ok(gaps.length >= 4, "gaps " + gaps)
       assert.ok(gaps[0] >= 190 && gaps[0] < 390, "gaps " + gaps)
-      assert.ok(gaps.slice(1).every((g) => g >= 390), "gaps " + gaps)
+      // Uncapped, the third would be 800.
+      assert.ok(gaps.slice(1).every((g) => g >= 390 && g < 790), "gaps " + gaps)
       assert.strictEqual(last(name), "unhealthy")
       assert.ok(count(name, "changed") <= 1)
     })

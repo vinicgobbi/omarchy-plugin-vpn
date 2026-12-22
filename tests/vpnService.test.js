@@ -13,9 +13,9 @@ const NMCLI = `#!/bin/bash
 cd "$TMP_DIR"
 echo "$*" >> calls
 case "$*" in
-  monitor) [[ -e broken ]] && exit 1; exec -a "$MARK"monitor tail -n 0 -f events ;;
+  monitor) echo "monitor LC_ALL=$LC_ALL" >> calls; [[ -e broken ]] && exit 1; exec -a "$MARK"monitor tail -n 0 -f events ;;
   *"connection show") list=$(<list); [[ -e slow ]] && sleep 1; echo "$list" ;;
-  *"show uuid "*) printf 'connection.timestamp:1700000500\\nIP4.ADDRESS[1]:10.8.0.2/24\\n' ;;
+  *"show uuid "*) [[ -e slowDetails ]] && sleep 1; printf 'connection.timestamp:1700000500\\nIP4.ADDRESS[1]:10.8.0.2/24\\n' ;;
   *"device show") printf 'GENERAL.DEVICE:tun0\\nIP4.ADDRESS[1]:10.8.0.2/24\\n' ;;
 esac
 `
@@ -24,8 +24,8 @@ echo "tailscale $*" >> "$TMP_DIR/calls"
 exit 1
 `
 
-function service(t, interval, { broken, dialog } = {}) {
-  const run = start(t, "vpnService.qml", ["VpnService.qml", "lib", "watch"], { INTERVAL: String(interval), DIALOG: dialog ? "1" : "" }, (tmp) => {
+function service(t, interval, { broken, opened = "" } = {}) {
+  const run = start(t, "vpnService.qml", ["VpnService.qml", "lib", "watch"], { INTERVAL: String(interval), OPENED: opened, LC_ALL: "" }, (tmp) => {
     fs.mkdirSync(path.join(tmp, "bin"))
     fs.writeFileSync(path.join(tmp, "bin/nmcli"), NMCLI, { mode: 0o755 })
     fs.writeFileSync(path.join(tmp, "bin/tailscale"), TAILSCALE, { mode: 0o755 })
@@ -64,6 +64,7 @@ test("VpnService", options, async (t) => {
       const took = await run.until("the tunnel shows", () => run.model() === "up:tun0", 2000)
       t.diagnostic("refreshed after " + took + " ms, poll interval 60 s")
       assert.strictEqual(run.alive("monitor"), 1)
+      assert.strictEqual(run.calls("monitor LC_ALL=C"), 1, "its lines are translated otherwise")
       run.kill()
       await run.until("no monitor is left", () => run.alive("monitor") === 0, 1000)
     }),
@@ -78,6 +79,40 @@ test("VpnService", options, async (t) => {
       run.set("activated")
       run.say("tun0: connected (externally)")
       await run.until("the tunnel shows", () => run.model() === "up:tun0", 5000)
+    }),
+    t.test("a change while the details are read is not lost", async (t) => {
+      const run = service(t, 60)
+      await run.settled()
+      fs.writeFileSync(path.join(run.tmp, "slowDetails"), "")
+      run.set("activated")
+      run.say("tun0: device created")
+      await run.until("the details are read", () => run.calls("show uuid " + UUID) === 1, 2000)
+      run.set("")
+      run.say("tun0: device removed")
+      await sleep(500)
+      assert.strictEqual(run.model(), "up", "still reading them")
+      await run.until("the tunnel is gone", () => run.model() === "down", 3000)
+    }),
+    t.test("the details stay while they are read again", async (t) => {
+      const run = service(t, 60)
+      await run.settled()
+      run.set("activated")
+      run.say("tun0: device created")
+      await run.until("the tunnel shows", () => run.model() === "up:tun0", 2000)
+      const shown = run.events.length
+      fs.writeFileSync(path.join(run.tmp, "slowDetails"), "")
+      run.say("tun0: device changed")
+      await run.until("they are read again", () => run.calls("show uuid " + UUID) === 2, 2000)
+      await sleep(500)
+      const since = run.events.slice(shown).filter((e) => e.name === "model").map((e) => e.what)
+      assert.deepStrictEqual(since, ["up:tun0"], "the list was read, the details not yet")
+    }),
+    t.test("an open panel is kept up to date without a monitor line", async (t) => {
+      const run = service(t, 1, { opened: "panel" })
+      await run.settled()
+      run.set("activated")
+      await run.until("the tunnel shows", () => run.model() === "up:tun0", 2500)
+      assert.strictEqual(run.alive("monitor"), 1)
     }),
     t.test("polling takes over when the monitor cannot run", async (t) => {
       const run = service(t, 1, { broken: true })
@@ -110,7 +145,7 @@ test("VpnService", options, async (t) => {
       await run.until("it is down", () => run.model() === "down", 2000)
     }),
     t.test("an open credentials dialog holds the list until it closes", async (t) => {
-      const run = service(t, 1, { dialog: true })
+      const run = service(t, 1, { opened: "dialog" })
       await run.until("the dialog closes", () => run.events.some((e) => e.what === "closed"), 10000)
       const closed = run.events.findIndex((e) => e.what === "closed")
       assert.ok(!run.events.slice(0, closed).some((e) => e.what === "down"), "no list before it closes")
