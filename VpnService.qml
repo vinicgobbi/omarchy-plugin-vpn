@@ -2,9 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/nm.js" as Nm
+import "lib/nmMonitor.js" as NmMonitor
+import "watch"
 
-// Polls Tailscale and NetworkManager (for OpenVPN profiles) and exposes a
-// single merged model. Also handles the OpenVPN secrets flow: when a
+// Watches Tailscale (by polling) and NetworkManager's VPN profiles (through
+// `nmcli monitor`, with polling as the fallback) and exposes a single merged
+// model. Also handles the OpenVPN secrets flow: when a
 // NetworkManager VPN connection needs credentials NetworkManager didn't
 // already have cached, we detect the "secrets required" failure, inspect the
 // connection's vpn.data to figure out which of username/password/private-key
@@ -13,6 +16,9 @@ Item {
   id: root
 
   property int refreshIntervalSec: 10
+  // Set by the widget: uptime and traffic only advance with a refresh, so
+  // NetworkManager is polled too while they are on screen.
+  property bool panelOpen: false
 
   property bool tailscaleInstalled: false
   property bool tailscaleUp: false
@@ -76,15 +82,37 @@ Item {
   }
 
   function refresh() {
+    refreshTailscale()
+    refreshNm()
+  }
+
+  function refreshTailscale() {
     if (!tsStatusProcess.running) {
       tsStatusProcess.running = true
     }
     if (!tsPrefsProcess.running) {
       tsPrefsProcess.running = true
     }
-    if (!nmListProcess.running) {
-      nmListProcess.running = true
-    }
+  }
+
+  // Any difference in ovProfiles rebuilds the panel's rows, which would wipe
+  // a password being typed into one.
+  readonly property bool nmRefreshHeld: panelOpen && credDialogOpen
+  // The dialog is in its profile's row: without one nobody could close it.
+  onOvProfilesChanged: if (credDialogOpen && !credBusy && !ovProfiles.some(function(p) { return p.uuid === credUuid })) cancelCredentials()
+  onNmRefreshHeldChanged: runPendingNmRefresh()
+
+  // Asked for while refreshes are held or one is still reading, so that one
+  // may have missed the change: run again as soon as possible.
+  property bool nmRefreshPending: false
+
+  function refreshNm() {
+    nmRefreshPending = nmRefreshHeld || nmListProcess.running || ovDetailsProcess.running
+    if (!nmRefreshPending) nmListProcess.running = true
+  }
+
+  function runPendingNmRefresh() {
+    if (nmRefreshPending) refreshNm()
   }
 
   function toggleTailscale() {
@@ -96,8 +124,11 @@ Item {
   }
 
   function toggleOvProfile(profile) {
-    if (ovBusyUuid !== "" || !profile) return
-    if (root.credDialogOpen && root.credUuid === profile.uuid) return
+    if (ovBusyUuid !== "" || credBusy || !profile) return
+    if (root.credDialogOpen) {
+      if (root.credUuid === profile.uuid) return
+      cancelCredentials() // It holds the list, this profile's state included.
+    }
     ovBusyUuid = profile.uuid
     var action = profile.active ? "down" : "up"
     ovToggleProcess.direction = action
@@ -262,12 +293,31 @@ Item {
 
   property string _pendingCredUuid: ""
 
-  Timer {
-    interval: root.refreshIntervalSec * 1000
-    running: true
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: root.refresh()
+  Component.onCompleted: refresh()
+
+  PollWatcher {
+    active: true
+    intervalSec: root.refreshIntervalSec
+    onChanged: root.refreshTailscale()
+  }
+
+  CommandWatcher {
+    id: nmWatcher
+    active: true
+    command: ["nmcli", "monitor"]
+    environment: ({ LC_ALL: "C" })
+    filter: NmMonitor.isRelevant
+    onChanged: root.refreshNm()
+  }
+
+  // Besides standing in for the monitor, this covers what it does not report:
+  // a connection attempt that fails before its tunnel device exists, and VPNs
+  // that have no device (policy-based IPsec), if only once a minute.
+  PollWatcher {
+    active: true
+    intervalSec: !nmWatcher.healthy || root.panelOpen || root.ovProfiles.some(function(p) { return p.connecting })
+      ? root.refreshIntervalSec : Math.max(60, root.refreshIntervalSec)
+    onChanged: root.refreshNm()
   }
 
   Timer { id: settleRefresh; interval: 700; onTriggered: root.refresh() }
@@ -387,6 +437,7 @@ Item {
     running: false
     command: ["nmcli", "-t", "--escape", "yes", "-f", "UUID,NAME,TYPE,DEVICE,STATE", "connection", "show"]
     stdout: StdioCollector { id: nmOut; waitForEnd: true }
+    onRunningChanged: if (!running) root.runPendingNmRefresh()
     onExited: function(exitCode) {
       if (exitCode !== 0) { root.ovProfiles = []; return }
       var lines = String(nmOut.text || "").split("\n")
@@ -434,8 +485,9 @@ Item {
       if (activeUuids.length > 0) {
         // VPN.GATEWAY can't be asked for by name (nmcli resolves "VPN" to the
         // vpn setting), hence the whole "active" group. The uuids travel as
-        // arguments, never as script text.
-        ovDetailsProcess.command = ["bash", "-c",
+        // arguments, never as script text. The list is not read again before
+        // this ends, hence the limit.
+        ovDetailsProcess.command = ["timeout", "-k", "1", "10", "bash", "-c",
           "for u in \"$@\"; do echo \"@conn $u\"; nmcli -t -f connection.timestamp,active connection show uuid \"$u\"; done\n" +
           "echo @devices\n" +
           "nmcli -t -f GENERAL.DEVICE,IP4.ADDRESS device show\n" +
@@ -453,6 +505,7 @@ Item {
     running: false
     command: []
     stdout: StdioCollector { id: ovDetailsOut; waitForEnd: true }
+    onRunningChanged: if (!running) root.runPendingNmRefresh()
     onExited: function(exitCode) {
       if (exitCode !== 0) return
       var details = Nm.parseActiveDetails(ovDetailsOut.text)
@@ -485,6 +538,9 @@ Item {
           root.lastError = "OpenVPN: connection attempt timed out"
         } else if (direction === "up" && /secret/i.test(errText)) {
           root.lastError = ""
+          // Before the dialog opens and holds refreshes, or the row could say
+          // "Connecting…" for as long as it asks.
+          root.refreshNm()
           root.requestCredentials(currentUuid)
         } else {
           root.lastError = "OpenVPN: " + (errText || "command failed")
@@ -593,8 +649,9 @@ Item {
       }
       var uuid = root._pendingCredUuid
       var profile = root.ovProfiles.find(function(p) { return p.uuid === uuid })
+      if (!profile) return // Deleted meanwhile: there is no row to ask in.
       root.credUuid = uuid
-      root.credProfileName = profile ? profile.name : uuid
+      root.credProfileName = profile.name
       root.credExistingUsername = existingUser
       root.credNeedUsername = needUser
       root.credNeedPassword = needPass

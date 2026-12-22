@@ -122,6 +122,7 @@ Panel {
   VpnService {
     id: service
     refreshIntervalSec: root.refreshIntervalSec
+    panelOpen: root.opened
   }
 
   BarIconButton {
@@ -546,7 +547,8 @@ Panel {
                       checked: profile.active
                       busy: service.ovBusyUuid === profile.uuid ||
                         (service.credDialogOpen && service.credUuid === profile.uuid && service.credBusy)
-                      interactive: service.ovBusyUuid === "" || service.ovBusyUuid === profile.uuid
+                      interactive: !service.credBusy && (service.ovBusyUuid === "" || service.ovBusyUuid === profile.uuid)
+                      opacity: interactive ? 1 : 0.6
                       foreground: root.foreground
                       accent: root.accent
                       onToggled: service.toggleOvProfile(profile)

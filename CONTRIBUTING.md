@@ -41,14 +41,20 @@ omarchy plugin validate .
 - `BarWidget.qml` — the bar icon and popup: Tailscale row, the
   NetworkManager VPN list (toggle/rename/delete), inline credential
   prompts, the import flow, and the STATUS section
-- `VpnService.qml` — polls Tailscale and NetworkManager and exposes a
+- `VpnService.qml` — watches Tailscale and NetworkManager and exposes a
   single merged model; also detects when a connection needs credentials
   NetworkManager doesn't already have cached and figures out which fields
   are actually missing
 - `lib/nm.js` — pure parsing and formatting of `nmcli` output (no QML
   types), imported by the QML files and by the tests
-- `tests/` — Node tests for `lib/`; run them with
-  `node --test tests/*.test.js`
+- `lib/nmMonitor.js` — tells which `nmcli monitor` lines are worth a
+  refresh
+- `watch/` — how the service learns about changes: `CommandWatcher.qml`
+  follows a long-running command (`nmcli monitor`), `PollWatcher.qml` is a
+  timer; both share the contract described at their top
+- `tests/` — Node tests; run them with `node --test tests/*.test.js`.
+  Those for `VpnService.qml` and `watch/` run the real QML in an offscreen
+  Quickshell with fake commands, and are skipped where there is none (CI)
 - `import-profile` — shell script the popup shells out to: picks a
   `.ovpn`/`.conf` file via `omarchy file select` and imports it into
   NetworkManager

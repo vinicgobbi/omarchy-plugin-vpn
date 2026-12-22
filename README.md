@@ -36,7 +36,10 @@ inline credential prompts when a connection needs them.
   networks go through the VPN (or all traffic), and received/sent traffic.
 - Detects when you're not set as the Tailscale operator and shows the
   `sudo tailscale set --operator=<user>` command to fix it.
-- Configurable refresh interval.
+- VPN changes made outside the widget show up right away: it follows
+  NetworkManager's own events, and looks once a minute for what they
+  leave out. Tailscale is polled, at a configurable
+  interval.
 
 ## Preview
 
@@ -47,6 +50,9 @@ inline credential prompts when a connection needs them.
 - `tailscale` CLI installed and on `PATH` (optional — the widget still
   works for NetworkManager VPNs if Tailscale isn't installed).
 - `nmcli` (NetworkManager) for VPN connection management.
+- `setpriv` (util-linux, part of the base system) to make sure the
+  background `nmcli monitor` ends with the shell. Without it the widget
+  polls NetworkManager instead.
 - `NetworkManager-openvpn` (the nmcli/NM OpenVPN plugin) to import and
   connect `.ovpn` profiles.
 - `omarchy file select` (bundled with Omarchy) for the import file picker.
@@ -107,7 +113,7 @@ Configurable from the bar widget's settings (or directly in
 
 | Setting | Description | Default |
 |---|---|---|
-| `refreshIntervalSec` | How often (in seconds, 3–300) the widget polls Tailscale/NetworkManager status | `10` |
+| `refreshIntervalSec` | How often (in seconds, 3–300) the widget polls Tailscale. NetworkManager is polled at the same interval only while the panel is open, a connection is being made, or its events can't be followed, and once a minute otherwise | `10` |
 
 ## Notes
 
