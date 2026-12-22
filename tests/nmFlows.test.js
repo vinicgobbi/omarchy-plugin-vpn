@@ -50,6 +50,17 @@ test("NetworkManager flows", { skip: missing, concurrency: true }, async (t) => 
       assert.strictEqual(s.state().credDialogOpen, false)
     }),
 
+    t.test("details that hang do not hold the list", async (t) => {
+      const s = await open(t, { list: list("activated") })
+      const reads = () => s.read("calls").split("\x1fdevice\x1fshow\n").length
+      const before = reads()
+      s.put("hang", "nmcli * device show")
+      await s.call("refresh")
+      await s.run.until("they are read", () => reads() > before, 3000)
+      s.put("list", list(""))
+      await s.refresh("the list goes on", (v) => v.ovProfiles[0] && !v.ovProfiles[0].active)
+    }),
+
     t.test("another profile's switch while credentials are being tried", async (t) => {
       const s = await open(t, { list: both("", "") })
       await openDialog(s, "connection-type = password, password-flags = 1")

@@ -3,7 +3,7 @@
 // uses, so they hold however the service is built inside.
 const fs = require("node:fs")
 const path = require("node:path")
-const { missing, start, sleep } = require("./quickshell.js")
+const { missing, start, sleep, REST } = require("./quickshell.js")
 
 const NAMES = [...new Set(fs.readFileSync(path.join(__dirname, "../BarWidget.qml"), "utf8")
   .match(/\bservice\.[A-Za-z]+/g).map((m) => m.slice("service.".length)))]
@@ -13,12 +13,14 @@ const NEEDS_SECRETS = "Error: Connection activation failed: Secrets were require
 
 // Answers come from files of the run's folder; "<verb>.rc" and "<verb>.err"
 // make an action fail, "hold" or "hold-<verb>" keeps it from ending. Calls are
-// logged with their arguments kept apart.
+// logged with their arguments kept apart. A command that matches the pattern
+// in "hang" never ends; reads are then given up after 1 s, not 10.
 const FAKE = `#!/bin/bash
 cd "$TMP_DIR"
 tool=\${0##*/}
 printf -v args '\\x1f%s' "$@"
 echo "$tool$args" >> calls # One write: several fakes run at once.
+[[ -e hang && "$tool $*" == $(<hang) ]] && exec sleep 60
 finish() { while [[ -e hold || -e hold-$1 ]]; do sleep 0.02; done; [[ -e $1.err ]] && cat "$1.err" >&2; [[ -e $1.rc ]] && exit "$(<"$1.rc")"; exit 0; }
 if [[ $tool == tailscale ]]; then
   case "$*" in
@@ -36,6 +38,11 @@ esac
 finish "$2"
 `
 
+const TIMEOUT = `#!/bin/bash
+[[ -e "$TMP_DIR/hang" ]] && set -- "$1" "$2" 1 "\${@:4}"
+exec ${path.join(REST, "timeout")} "$@"
+`
+
 async function open(t, files = {}) {
   // The fakes record their environment, so none of the caller's gets in.
   const none = Object.fromEntries(Object.keys(process.env).filter((n) => !/^(PATH|HOME|QT_.*)$/.test(n)).map((n) => [n, undefined]))
@@ -43,6 +50,7 @@ async function open(t, files = {}) {
   const run = start(t, "flows.qml", ["VpnService.qml", "lib", "watch"], env, (tmp) => {
     fs.mkdirSync(path.join(tmp, "bin"))
     for (const tool of ["nmcli", "tailscale"]) fs.writeFileSync(path.join(tmp, "bin", tool), FAKE, { mode: 0o755 })
+    fs.writeFileSync(path.join(tmp, "bin/timeout"), TIMEOUT, { mode: 0o755 })
     env.XDG_RUNTIME_DIR = path.join(tmp, "run")
     fs.mkdirSync(env.XDG_RUNTIME_DIR, { mode: 0o700 })
     const initial = { calls: "", commands: "", list: list(""), "vpn.data": "vpn.data:\n",

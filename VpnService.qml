@@ -483,8 +483,9 @@ Item {
       if (activeUuids.length > 0) {
         // VPN.GATEWAY can't be asked for by name (nmcli resolves "VPN" to the
         // vpn setting), hence the whole "active" group. The uuids travel as
-        // arguments, never as script text.
-        ovDetailsProcess.command = ["bash", "-c",
+        // arguments, never as script text. The list is not read again before
+        // this ends, hence the limit.
+        ovDetailsProcess.command = ["timeout", "-k", "1", "10", "bash", "-c",
           "for u in \"$@\"; do echo \"@conn $u\"; nmcli -t -f connection.timestamp,active connection show uuid \"$u\"; done\n" +
           "echo @devices\n" +
           "nmcli -t -f GENERAL.DEVICE,IP4.ADDRESS device show\n" +
